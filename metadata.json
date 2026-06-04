@@ -1,0 +1,6 @@
+{
+  "name": "Plateforme de Suivi des Sinistres",
+  "description": "Plateforme collaborative de saisie en temps réel pour la gestion de missions de sinistres.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

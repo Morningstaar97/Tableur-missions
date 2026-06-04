@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "mission": {
+      "title": "Sinistre Mission",
+      "description": "Information on a claims mission logged by a claims manager.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string",
+          "description": "Référence du sinistre (Claim reference)"
+        },
+        "typeMission": {
+          "type": "string",
+          "enum": ["SAG AVEC PLANNING", "SAG SANS PLANNING", "SAD", "GNP", "SAD auto concrétisé"],
+          "description": "Type of mission"
+        },
+        "raisonNonMiseEnPlace": {
+          "type": "string",
+          "description": "Free text explaining why SAD or planning was not set up"
+        },
+        "kyc": {
+          "type": "string",
+          "enum": ["Oui", "Non"],
+          "description": "KYC validation status"
+        },
+        "pre": {
+          "type": "string",
+          "enum": ["Accepté", "Refusé"],
+          "description": "PRE status"
+        },
+        "dateSaisie": {
+          "type": "string",
+          "format": "date",
+          "description": "Date de saisie de la mission"
+        },
+        "collaborateurName": {
+          "type": "string",
+          "description": "Nom du collaborateur qui a saisi la mission"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["reference", "typeMission", "kyc", "pre", "dateSaisie", "collaborateurName"]
+    },
+    "presence": {
+      "title": "Collaborateur Presence",
+      "description": "Real-time presence tracking for connected collaborators.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "lastActive": {
+          "type": "number"
+        }
+      },
+      "required": ["sessionId", "name", "lastActive"]
+    }
+  },
+  "firestore": {
+    "missions": {
+      "schema": "mission",
+      "description": "Collection of real-time claims missions"
+    },
+    "presences": {
+      "schema": "presence",
+      "description": "Real-time list of active session collaborators"
+    }
+  }
+}

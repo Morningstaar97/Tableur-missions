@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /missions/{missionId} {
+      allow read: if true;
+      allow create: if isValidMission(request.resource.data);
+      allow update: if isValidMission(request.resource.data);
+      allow delete: if true;
+    }
+
+    match /presences/{sessionId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.sessionId == sessionId 
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && (request.resource.data.lastActive is int || request.resource.data.lastActive is float);
+      allow delete: if true;
+    }
+
+    function isValidMission(data) {
+      return data.keys().hasAll(['reference', 'typeMission', 'kyc', 'pre', 'dateSaisie', 'collaborateurName'])
+        && data.keys().size() <= 10
+        && data.reference is string && data.reference.size() > 0 && data.reference.size() <= 100
+        && data.typeMission is string && (data.typeMission == 'SAG AVEC PLANNING' || data.typeMission == 'SAG SANS PLANNING' || data.typeMission == 'SAD' || data.typeMission == 'GNP' || data.typeMission == 'SAD auto concrétisé')
+        && data.kyc is string && (data.kyc == 'Oui' || data.kyc == 'Non')
+        && data.pre is string && (data.pre == 'Accepté' || data.pre == 'Refusé')
+        && data.dateSaisie is string && data.dateSaisie.size() > 0
+        && data.collaborateurName is string && data.collaborateurName.size() > 0;
+    }
+  }
+}
