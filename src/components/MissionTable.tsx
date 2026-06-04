@@ -42,7 +42,7 @@ export default function MissionTable({
   const [filterCollaborator, setFilterCollaborator] = useState<string>('TOUS');
   
   // Track which cell is currently in text-editing mode
-  const [editingCell, setEditingCell] = useState<{ id: string; field: 'raisonNonMiseEnPlace' | 'reference' } | null>(null);
+  const [editingCell, setEditingCell] = useState<{ id: string; field: 'raisonNonMiseEnPlace' | 'reference' | 'collaborateurName' } | null>(null);
   const [editingValue, setEditingValue] = useState('');
 
   // Track active row hover
@@ -109,7 +109,7 @@ export default function MissionTable({
   };
 
   // Inline save triggers
-  const startEditing = (id: string, field: 'raisonNonMiseEnPlace' | 'reference', initialValue: string) => {
+  const startEditing = (id: string, field: 'raisonNonMiseEnPlace' | 'reference' | 'collaborateurName', initialValue: string) => {
     setEditingCell({ id, field });
     setEditingValue(initialValue);
   };
@@ -119,9 +119,9 @@ export default function MissionTable({
     setEditingValue('');
   };
 
-  const saveInlineEdit = async (id: string, field: 'raisonNonMiseEnPlace' | 'reference') => {
+  const saveInlineEdit = async (id: string, field: 'raisonNonMiseEnPlace' | 'reference' | 'collaborateurName') => {
     if (editingValue.trim() === '') {
-      if (field === 'reference') return; // Cannot have blank reference
+      if (field === 'reference' || field === 'collaborateurName') return; // Cannot have blank reference or collaborator name
     }
 
     setSavingCellId(`${id}-${field}`);
@@ -408,6 +408,7 @@ export default function MissionTable({
                   const isHovered = hoveredRowId === mission.id;
                   const isReferenceEditing = editingCell?.id === mission.id && editingCell?.field === 'reference';
                   const isRaisonEditing = editingCell?.id === mission.id && editingCell?.field === 'raisonNonMiseEnPlace';
+                  const isCollaborateurEditing = editingCell?.id === mission.id && editingCell?.field === 'collaborateurName';
 
                   return (
                     <motion.tr
@@ -585,65 +586,91 @@ export default function MissionTable({
                         </div>
                       </td>
 
-                      {/* 7. Entered By (Collaborateur) */}
-                      <td className="p-2 border-r border-gray-200 font-medium text-gray-600 bg-gray-50/10">
-                        <div className="flex items-center gap-1">
-                          <div className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[9px] font-bold text-gray-700">
-                            {mission.collaborateurName.substring(0, 2).toUpperCase()}
+                      {/* 7. Entered By (Collaborateur - Click/double-click to edit) */}
+                      <td className="p-2 border-r border-gray-200 font-medium text-gray-600 focus-within:ring-1 focus-within:ring-blue-55">
+                        {isCollaborateurEditing ? (
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="text"
+                              value={editingValue}
+                              onChange={(e) => setEditingValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') saveInlineEdit(mission.id, 'collaborateurName');
+                                if (e.key === 'Escape') cancelEditing();
+                              }}
+                              className="w-full bg-white border border-blue-400 rounded px-1.5 py-0.5 text-xs font-bold outline-none"
+                              autoFocus
+                            />
+                            <button 
+                              onClick={() => saveInlineEdit(mission.id, 'collaborateurName')} 
+                              className="p-0.5 text-emerald-600 hover:bg-emerald-50 rounded shrink-0"
+                            >
+                              <Check className="h-3 w-3" />
+                            </button>
+                            <button 
+                              onClick={cancelEditing} 
+                              className="p-0.5 text-rose-600 hover:bg-rose-50 rounded shrink-0"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
                           </div>
-                          <span className="truncate max-w-[90px]" title={mission.collaborateurName}>
-                            {mission.collaborateurName}
-                          </span>
-                        </div>
+                        ) : (
+                          <div 
+                            onDoubleClick={() => startEditing(mission.id, 'collaborateurName', mission.collaborateurName)}
+                            className="flex items-center justify-between cursor-pointer hover:bg-gray-100/70 p-0.5 rounded gap-1"
+                            title="Double-cliquer pour modifier le nom du collaborateur"
+                          >
+                            <div className="flex items-center gap-1.5 truncate">
+                              <div className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[9px] font-bold text-blue-700 uppercase">
+                                {mission.collaborateurName ? mission.collaborateurName.substring(0, 2).toUpperCase() : '??'}
+                              </div>
+                              <span className="truncate max-w-[130px] font-semibold text-gray-700" title={mission.collaborateurName}>
+                                {mission.collaborateurName}
+                              </span>
+                            </div>
+                            <Edit3 className="h-2.5 w-2.5 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                          </div>
+                        )}
                       </td>
 
                       {/* 8. Delete / Actions row */}
                       <td className="p-1.5 px-3 text-center align-middle">
-                        {mission.collaborateurName.toLowerCase().trim() === currentCollaboratorName.toLowerCase().trim() ? (
-                          deletingMissionId === mission.id ? (
-                            <div className="flex items-center justify-center gap-1.5">
-                              <button
-                                onClick={async () => {
-                                  try {
-                                    await onDeleteMission(mission.id);
-                                  } catch (err) {
-                                    console.error(err);
-                                  } finally {
-                                    setDeletingMissionId(null);
-                                  }
-                                }}
-                                className="inline-flex items-center justify-center px-2 py-1 text-[10px] font-bold text-white bg-red-600 hover:bg-red-700 rounded shadow-xs transition-colors cursor-pointer font-sans"
-                                title="Confirmer la suppression"
-                              >
-                                Oui
-                              </button>
-                              <button
-                                onClick={() => setDeletingMissionId(null)}
-                                className="inline-flex items-center justify-center px-1.5 py-1 text-[10px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded transition-colors cursor-pointer font-sans"
-                                title="Annuler"
-                              >
-                                Non
-                              </button>
-                            </div>
-                          ) : (
+                        {deletingMissionId === mission.id ? (
+                          <div className="flex items-center justify-center gap-1.5">
                             <button
-                              id={`delete-btn-${mission.id}`}
-                              onClick={() => {
-                                setDeletingMissionId(mission.id);
+                              onClick={async () => {
+                                try {
+                                  await onDeleteMission(mission.id);
+                                } catch (err) {
+                                  console.error(err);
+                                } finally {
+                                  setDeletingMissionId(null);
+                                }
                               }}
-                              className="inline-flex items-center justify-center p-1.5 text-red-600 bg-red-50 hover:bg-red-100 hover:text-red-700 border border-red-200 hover:border-red-300 rounded shadow-sm transition-all cursor-pointer"
-                              title="Supprimer cette mission"
+                              className="inline-flex items-center justify-center px-2 py-1 text-[10px] font-bold text-white bg-red-600 hover:bg-red-700 rounded shadow-xs transition-colors cursor-pointer font-sans"
+                              title="Confirmer la suppression"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              Oui
                             </button>
-                          )
+                            <button
+                              onClick={() => setDeletingMissionId(null)}
+                              className="inline-flex items-center justify-center px-1.5 py-1 text-[10px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded transition-colors cursor-pointer font-sans"
+                              title="Annuler"
+                            >
+                              Non
+                            </button>
+                          </div>
                         ) : (
-                          <div 
-                            className="inline-flex items-center justify-center p-1.5 text-gray-300 bg-gray-50 border border-gray-100 rounded opacity-60 cursor-not-allowed"
-                            title={`Seul ${mission.collaborateurName} (le créateur de cette mission) peut la supprimer.`}
+                          <button
+                            id={`delete-btn-${mission.id}`}
+                            onClick={() => {
+                              setDeletingMissionId(mission.id);
+                            }}
+                            className="inline-flex items-center justify-center p-1.5 text-red-600 bg-red-50 hover:bg-red-100 hover:text-red-700 border border-red-200 hover:border-red-300 rounded shadow-sm transition-all cursor-pointer"
+                            title="Supprimer cette mission"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </div>
+                          </button>
                         )}
                       </td>
                     </motion.tr>

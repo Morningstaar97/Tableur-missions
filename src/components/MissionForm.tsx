@@ -20,6 +20,7 @@ export default function MissionForm({ collaboratorName, onAddMission, onClose }:
   const [kyc, setKyc] = useState<KYCStatus>('Non');
   const [pre, setPre] = useState<PREStatus>('Refusé');
   const [dateSaisie, setDateSaisie] = useState(() => new Date().toISOString().split('T')[0]);
+  const [inputCollaboratorName, setInputCollaboratorName] = useState(collaboratorName);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -40,6 +41,11 @@ export default function MissionForm({ collaboratorName, onAddMission, onClose }:
       return;
     }
 
+    if (!inputCollaboratorName.trim()) {
+      setError('Veuillez spécifier l\'auteur de la saisie.');
+      return;
+    }
+
     if (isReasonCrucial && !raisonNonMiseEnPlace.trim()) {
       setError('La raison de non-mise en place est requise pour ce type de mission.');
       return;
@@ -54,7 +60,7 @@ export default function MissionForm({ collaboratorName, onAddMission, onClose }:
         kyc,
         pre,
         dateSaisie,
-        collaborateurName: collaboratorName,
+        collaborateurName: inputCollaboratorName.trim(),
       });
 
       // Reset form variables while keeping the current collaboratorName and today's date
@@ -109,14 +115,20 @@ export default function MissionForm({ collaboratorName, onAddMission, onClose }:
           </div>
         )}
 
-        {/* Collaborateur Saisissant (Détecté automatiquement) */}
-        <div className="bg-slate-50 border border-slate-200 rounded px-2.5 py-2 flex items-center justify-between">
-          <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
-            Saisi par (détecté)
-          </span>
-          <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 font-sans">
-            {collaboratorName}
-          </span>
+        {/* Collaborateur Saisissant */}
+        <div>
+          <label htmlFor="collaborator-name-input" className="block text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">
+            Saisi par * (Modifiable si besoin)
+          </label>
+          <input
+            id="collaborator-name-input"
+            type="text"
+            placeholder="Nom du collaborateur"
+            value={inputCollaboratorName}
+            onChange={(e) => setInputCollaboratorName(e.target.value)}
+            className="w-full rounded border border-gray-300 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50/50 outline-none transition-all focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            disabled={loading}
+          />
         </div>
 
         {/* Claim Reference */}
